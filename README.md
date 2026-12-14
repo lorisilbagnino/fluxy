@@ -133,6 +133,10 @@ From the stores: [Chrome Web Store](https://chromewebstore.google.com/detail/och
    browsers it finds and, if ffmpeg/yt-dlp/pycryptodomex are missing, offers the right command for the system
    (pacman, apt, dnf, zypper, apk, nix, brew; pipx/pip if yt-dlp comes from there). Then press *verify* in the popup.
    From the repository you can run `./host/install.sh` directly.
+   When the app is older than the extension the button becomes **Update local app** (*reinstall* when it's current):
+   from 0.13.1 the app replaces itself with the copy bundled in the extension and restarts (once idle, if a download or
+   cast is running); older apps fall back to the installer script. An app running from a git checkout is never
+   rewritten: `git pull` is its update.
 
 Firefox note: the local app must be registered in `~/.mozilla/native-messaging-hosts` even when profiles live in
 `~/.config/mozilla` (checked on Firefox 160). Creating that folder is safe: Firefox picks the profile root by looking

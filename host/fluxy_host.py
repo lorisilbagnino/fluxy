@@ -13,6 +13,7 @@ Can also be run by hand for debugging:
 """
 from __future__ import annotations
 
+import contextlib
 import glob
 import hashlib
 import html
@@ -36,7 +37,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
-VERSION = "0.13.0"
+VERSION = "0.13.1"
 CACHE_DIR = os.path.join(os.path.expanduser("~/.cache"), "fluxy")
 LOG_FILE = os.path.join(CACHE_DIR, "host.log")
 UA_FALLBACK = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
@@ -2659,11 +2660,41 @@ def tool_version(name, args):
         return None
 
 
+def self_update(code: str) -> dict:
+    """Replaces this file with the copy bundled in the extension (button "Update local app").
+    The new code runs from the next start of the app. Never from a git checkout: there `git pull` is the update."""
+    path = os.path.realpath(__file__)
+    if os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(path)), ".git")):
+        return {"ok": False, "reason": "repo", "path": path}
+    m = re.search(r'^VERSION = "([0-9.]+)"$', code, re.M)
+    if not code.startswith("#!") or not m:
+        return {"ok": False, "reason": "invalid"}
+    try:
+        compile(code, path, "exec")
+    except SyntaxError as e:
+        return {"ok": False, "reason": "invalid", "error": str(e)}
+    tmp = path + ".new"
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(code)
+        os.chmod(tmp, os.stat(path).st_mode)
+        os.replace(tmp, path)
+    except OSError as e:
+        with contextlib.suppress(OSError):
+            os.remove(tmp)
+        return {"ok": False, "reason": "write", "error": str(e)}
+    log("self update", VERSION, "->", m.group(1))
+    return {"ok": True, "version": m.group(1)}
+
+
 def handle(msg: dict):
     global UI_LANG
     UI_LANG = msg.get("lang") or UI_LANG
     t = msg.get("type")
     rid = msg.get("id")
+    if t == "selfUpdate":
+        send({"type": "selfUpdate", "id": rid, **self_update(msg.get("code") or "")})
+        return
     if t == "hello":
         env = ytdlp_env() if shutil.which("yt-dlp") else {"cryptodome": False, "variant": None, "path": None}
         send({"type": "hello", "id": rid, "version": VERSION,

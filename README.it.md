@@ -74,7 +74,9 @@ Dagli store: [Chrome Web Store](https://chromewebstore.google.com/detail/ochkddg
 2. Il motore nel browser non richiede altro.
 3. Facoltativo (DASH, YouTube, cartella a scelta): ⚙ → *App locale* → **Installa app locale**, poi nel terminale
    `bash ~/Downloads/fluxy-install.sh` (rimozione: `--uninstall`) e *verifica* nel popup. Dal repository:
-   `./host/install.sh`.
+   `./host/install.sh`. Se l'app è più vecchia dell'estensione compare **Aggiorna app locale** (e *reinstalla* quando
+   è aggiornata): dalla 0.13.1 l'app si aggiorna da sola con un clic, le versioni precedenti ripiegano sullo script.
+   L'app che gira dal repository non si aggiorna da sola: `git pull`.
 
 Nota Firefox: l'app va registrata in `~/.mozilla/native-messaging-hosts` anche con i profili in `~/.config/mozilla`.
 
