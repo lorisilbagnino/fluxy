@@ -131,7 +131,7 @@ scheda **Trasmissione**, con l'elenco delle TV, "cerca di nuovo" e "aggiungi per
 | Ricerca | mDNS (`_googlecast._tcp`, UDP 5353) | SSDP (UDP 1900) |
 | Controllo | Cast v2 (TLS, porta 8009), Default Media Receiver di Google | UPnP AVTransport + RenderingControl (SOAP) |
 | Percorso **diretto** | la TV carica l'URL originale (HLS/DASH/file) | la TV carica l'URL originale (HLS/file) |
-| **Tramite app locale** | HLS: master con la variante scelta, inoltrata con gli header della pagina e CORS; file: inoltrati con Range; DASH/pagine yt-dlp: rimuxati in MP4 frammentato | tutto rimuxato da ffmpeg (copia dei flussi) in MPEG-TS; file inoltrati con Range |
+| **Tramite app locale** | HLS: master con la variante scelta, inoltrata con gli header della pagina e CORS; file: inoltrati con Range; DASH/pagine yt-dlp: rimuxati in MP4 frammentato | tutto rimuxato da ffmpeg (copia dei flussi) in MPEG-TS, che le TV trattano come una diretta (niente pausa né salti dal telecomando); Kodi riproduce l'HLS da sé, quindi riceve la master inoltrata come un Chromecast (durata, pausa e salti, anche dal telecomando); file inoltrati con Range |
 | Audio / sottotitoli | cambio al volo (tracce del ricevitore; sottotitoli caricati come WebVTT) | ricarica dalla posizione attuale; sottotitoli SRT (`CaptionInfoEx` Samsung) |
 
 - Tutto passa dall'app locale (`fluxy_host.py`, solo libreria standard): le estensioni Chrome non possono caricare

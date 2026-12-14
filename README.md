@@ -240,7 +240,7 @@ again" and "add by address".
 | Discovery | mDNS (`_googlecast._tcp`, UDP 5353) | SSDP (UDP 1900) |
 | Control | Cast v2 (TLS, port 8009), Google's Default Media Receiver | UPnP AVTransport + RenderingControl (SOAP) |
 | **Direct** route | the TV loads the original URL (HLS/DASH/file) | the TV loads the original URL (HLS/file) |
-| **Through the local app** | HLS: master playlist with the chosen variant, proxied with the page's headers and CORS; files: proxied with Range; DASH/yt-dlp pages: remuxed to fragmented MP4 | everything remuxed by ffmpeg (stream copy) to MPEG-TS; files proxied with Range |
+| **Through the local app** | HLS: master playlist with the chosen variant, proxied with the page's headers and CORS; files: proxied with Range; DASH/yt-dlp pages: remuxed to fragmented MP4 | everything remuxed by ffmpeg (stream copy) to MPEG-TS, which TVs treat as live (no pause or seeking from their remote); Kodi plays HLS itself, so it gets the proxied master playlist like a Chromecast (duration, pause and seeking, also from the remote); files proxied with Range |
 | Audio / subtitles | switched live (tracks of the receiver; subtitles side-loaded as WebVTT) | reload at the current position; subtitles as SRT (Samsung `CaptionInfoEx`) |
 
 - Everything goes through the local app (`fluxy_host.py`, standard library only): Chrome extensions can't load Google's

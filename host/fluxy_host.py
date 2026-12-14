@@ -37,7 +37,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
-VERSION = "0.13.2"
+VERSION = "0.13.3"
 CACHE_DIR = os.path.join(os.path.expanduser("~/.cache"), "fluxy")
 LOG_FILE = os.path.join(CACHE_DIR, "host.log")
 UA_FALLBACK = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
@@ -1343,6 +1343,15 @@ def add_device(address: str) -> dict:
     return dev
 
 
+# DLNA renderers that play HLS themselves (Kodi announces itself as "XBMC Foundation Kodi"). The others get a
+# remuxed MPEG-TS stream, which they treat as live: no duration, no pause or seeking from their remote.
+HLS_RENDERER_RE = re.compile(r"\b(kodi|xbmc)\b", re.I)
+
+
+def plays_hls(dev: dict) -> bool:
+    return dev.get("kind") == "dlna" and bool(HLS_RENDERER_RE.search(f"{dev.get('model') or ''} {dev.get('name') or ''}"))
+
+
 def public_device(d: dict) -> dict:
     return {k: d.get(k) for k in ("id", "kind", "name", "model", "host", "port", "audioOnly", "services")}
 
@@ -2389,6 +2398,14 @@ class CastSession:
             src = (self.video() or {}).get("url") or self.spec["url"]
             url = base.rstrip("/") + proxy.ref(src)[len(f"/{proxy.token}"):]
             self.ctl.load(url, _guess_mime(src, "file"), title, f"{base}s/{sub_j}.srt" if sub_j is not None else None)
+        elif kind == "hls" and plays_hls(self.device):
+            # The playlist through this PC instead of a remuxed live-like stream: the renderer knows the duration,
+            # so pause and seeking work (from Fluxy and from the TV remote).
+            proxy = ProxyRoute(self.headers, subs=subs)
+            base = self.new_route(proxy)
+            proxy.master = self.synth_master(proxy)
+            self.ctl.load(base + "m/master.m3u8", "application/vnd.apple.mpegurl", title,
+                          f"{base}s/{sub_j}.srt" if sub_j is not None else None)
         else:
             route = RemuxRoute(self.remux_inputs(), "mpegts", at, subs=subs)
             base = self.new_route(route)
