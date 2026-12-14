@@ -32,6 +32,56 @@
   "installLocalApp": {
     "message": "Install local app"
   },
+  "reinstall": {
+    "message": "reinstall"
+  },
+  "updateLocalApp": {
+    "message": "Update local app"
+  },
+  "updatingLocalApp": {
+    "message": "Updating the local app…"
+  },
+  "appOutdated": {
+    "message": "Local app outdated (v$p1$): update it to v$p2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "appUpdated": {
+    "message": "Local app updated to v$p1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "appUpdatedBusy": {
+    "message": "Local app updated to v$p1$: the new version starts once the running downloads and casts end.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "appFromRepo": {
+    "message": "The local app runs from the repository ($p1$): update it with git pull.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "errHostOutdated": {
+    "message": "The local app is older than the extension: update it from ⚙ → Local app → Update local app."
+  },
+  "errNoNative": {
+    "message": "This copy of the extension doesn't include the local app (native/ folder): run ./build.py and load dist/chromium, or use a release package."
+  },
   "outputDir": {
     "message": "Destination folder (local app)"
   },
@@ -80,6 +130,12 @@
   },
   "autoDetectHelp": {
     "message": "When off, the extension doesn't watch network traffic until you press “Detect” on a tab."
+  },
+  "blockAds": {
+    "message": "Block ads and popups"
+  },
+  "blockAdsHelp": {
+    "message": "Stops sites from opening ad tabs on the first click (popunders) and blocks known ad scripts."
   },
   "prefLangs": {
     "message": "Preferred languages (preselected)"
