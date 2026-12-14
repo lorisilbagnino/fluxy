@@ -409,13 +409,21 @@ function getPort() {
 function touchPort() {
   clearTimeout(idleTimer);
   idleTimer = setTimeout(async () => {
-    const jobs = await getJobs();
-    if (pending.size || castLive(await getCast())
-      || Object.values(jobs).some((j) => (j.engine || 'native') === 'native' && j.state === 'running')) return touchPort();
+    if (await hostBusy()) return touchPort();
     port?.disconnect();
     port = null;
   }, PORT_IDLE_MS);
 }
+
+/** A download running in the local app, a request waiting for it, or a cast: closing the port would cut them off. */
+async function hostBusy() {
+  const jobs = await getJobs();
+  return pending.size > 0 || castLive(await getCast())
+    || Object.values(jobs).some((j) => (j.engine || 'native') === 'native' && j.state === 'running');
+}
+
+// An app older than the extension answers new requests with "unknown message type …".
+const HOST_OUTDATED_RE = /^unknown message type/;
 
 function hostRequest(msg, timeout = 30_000) {
   return new Promise((resolve, reject) => {
@@ -424,7 +432,12 @@ function hostRequest(msg, timeout = 30_000) {
       if (pending.delete(id)) reject(new Error(tx('hostTimeout')));
     }, timeout);
     pending.set(id, {
-      resolve: (v) => { clearTimeout(timer); resolve(v); },
+      resolve: (v) => {
+        clearTimeout(timer);
+        if (v?.type === 'error' && HOST_OUTDATED_RE.test(v.error || '')) {
+          reject(Object.assign(new Error(tx('errHostOutdated')), { outdated: true }));
+        } else resolve(v);
+      },
       reject: (e) => { clearTimeout(timer); reject(e); },
     });
     try { getPort().postMessage({ ...msg, id, lang: UI_LANG }); touchPort(); }
@@ -1093,6 +1106,28 @@ const b64 = (text) => {
   return btoa(bin).replace(/.{76}/g, '$&\n');
 };
 
+/**
+ * "Update local app": the app rewrites itself with the copy bundled in the extension and is restarted, unless it is
+ * busy (then the new version starts once it is idle). Apps older than 0.13.1 can't do it: { fallback } = use the
+ * installer script.
+ */
+async function updateHost() {
+  const r0 = await fetch(chrome.runtime.getURL('native/fluxy_host.py'));
+  if (!r0.ok) throw new Error(tx('errMissingFile', 'native/fluxy_host.py'));
+  const code = await r0.text();
+  let r;
+  try {
+    r = await hostRequest({ type: 'selfUpdate', code }, 20_000);
+  } catch (e) {
+    return { fallback: true, error: e.message };
+  }
+  if (!r.ok) return r.reason === 'repo' ? { repo: true, path: r.path } : { fallback: true, error: r.error || r.reason };
+  const busy = await hostBusy();
+  if (!busy) { port?.disconnect(); port = null; }
+  await checkHost();
+  return { ok: true, version: r.version, busy };
+}
+
 async function downloadInstaller() {
   const { os } = await chrome.runtime.getPlatformInfo();
   if (os === 'win') throw new Error(tx('errWindowsInstaller'));
@@ -1303,6 +1338,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       case 'engineHosts': await ensureJobHosts(msg.jobId, msg.urls); return {};
       case 'hostCheck': await checkHost(); return {};
       case 'installer': return await downloadInstaller();
+      case 'hostUpdate': return await updateHost();
       case 'probe': await probeStream(msg.tabId, msg.streamId); return {};
       case 'probePage': return { streamId: await probePage(msg.tabId) };
       case 'scan': return await scanTab(msg.tabId);

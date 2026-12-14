@@ -23,6 +23,7 @@ const HTML = `
     <div class="native-status">
       <span data-s="native-text" class="muted">…</span>
       <button data-s="verify" class="link" data-i18n="verify"></button>
+      <button data-s="reinstall" class="link" data-i18n="reinstall" hidden></button>
       <button data-s="install" class="ghost" data-i18n="installLocalApp"></button>
     </div>
     <div data-s="install-help" class="install-help" hidden></div>
@@ -119,11 +120,22 @@ export async function mountSettings(root, { onChange } = {}) {
     onChange?.(settings);
   };
 
+  const extVersion = chrome.runtime.getManifest().version;
+  const older = (a, b) => {   // version a < version b
+    const pa = String(a || '0').split('.').map(Number), pb = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) < (pb[i] || 0);
+    return false;
+  };
+  const outdated = () => host?.status === 'ok' && older(host.version, extVersion);
+
   const renderNative = () => {
     const txt = q('native-text');
     txt.className = '';
     if (!host) txt.textContent = t('appNotChecked');
-    else if (host.status === 'ok') {
+    else if (outdated()) {
+      txt.textContent = t('appOutdated', host.version || '?', extVersion);
+      txt.className = 'bad';
+    } else if (host.status === 'ok') {
       const missing = [!host.ffmpeg && 'ffmpeg', !host.ytdlp && 'yt-dlp'].filter(Boolean);
       txt.textContent = missing.length ? t('appMissingTools', listFmt(missing)) : t('appReady', host.version);
       txt.className = missing.length ? 'bad' : 'ok';
@@ -132,7 +144,26 @@ export async function mountSettings(root, { onChange } = {}) {
       txt.className = 'bad';
     }
     txt.title = host?.status === 'ok' ? `${host.ffmpeg || `ffmpeg ${t('missing')}`}\nyt-dlp ${host.ytdlp || t('missing')}` : (host?.error || '');
-    q('install').hidden = host?.status === 'ok' && host.ffmpeg && host.ytdlp;
+    const fine = host?.status === 'ok' && host.ffmpeg && host.ytdlp && !outdated();
+    q('install').hidden = fine;
+    q('install').textContent = t(outdated() ? 'updateLocalApp' : 'installLocalApp');
+    q('reinstall').hidden = !fine;
+  };
+
+  // Outdated or reinstalled app: it updates itself when it can (0.13.1 and later), otherwise the installer script.
+  const update = async () => {
+    const help = q('install-help');
+    q('install').disabled = q('reinstall').disabled = true;
+    help.hidden = false;
+    help.replaceChildren(t('updatingLocalApp'));
+    const r = await send({ type: 'hostUpdate' });
+    q('install').disabled = q('reinstall').disabled = false;
+    if (r?.ok) {
+      help.replaceChildren(el('span', { class: 'ok' }, t(r.busy ? 'appUpdatedBusy' : 'appUpdated', r.version)));
+      return;
+    }
+    if (r?.repo) { help.replaceChildren(el('span', {}, t('appFromRepo', r.path))); return; }
+    return install();
   };
 
   const install = async () => {
@@ -157,7 +188,8 @@ export async function mountSettings(root, { onChange } = {}) {
   renderNative();
   for (const r of radios) r.addEventListener('change', () => save());
   for (const k of ['dir', 'container', 'maxJobs', 'fragments', 'speedLimit', 'langs', 'auto', 'blockAds']) q(k).addEventListener('change', () => save());
-  q('install').addEventListener('click', install);
+  q('install').addEventListener('click', () => (outdated() ? update() : install()));
+  q('reinstall').addEventListener('click', update);
   q('verify').addEventListener('click', () => send({ type: 'hostCheck' }));
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes.settings) {
