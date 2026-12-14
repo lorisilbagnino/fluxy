@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS = {
   speedLimit: 0,              // MB/s for all downloads together, 0 = no limit
   maxJobs: 2,                 // downloads running at the same time; the others wait in the queue
   container: 'mkv', langs: [...new Set([uiLang, 'en'])].join(', '), fragments: 8, autoDetect: false,
+  blockAds: true,             // popunder ad tags and known ad hosts blocked on every site (noads.js)
 };
 
 export function stripQuery(u) {

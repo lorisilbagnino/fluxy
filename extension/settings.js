@@ -51,6 +51,11 @@ const HTML = `
     <span><span data-i18n="autoDetect"></span>
       <small data-i18n="autoDetectHelp"></small></span>
   </label>
+  <label class="check">
+    <input data-s="blockAds" type="checkbox">
+    <span><span data-i18n="blockAds"></span>
+      <small data-i18n="blockAdsHelp"></small></span>
+  </label>
   <label><span data-i18n="prefLangs"></span>
     <input data-s="langs" type="text" placeholder="en, it" spellcheck="false">
   </label>`;
@@ -78,6 +83,7 @@ export async function mountSettings(root, { onChange } = {}) {
     set('speedLimit', 'value', settings.speedLimit || 0);
     set('langs', 'value', settings.langs);
     set('auto', 'checked', !!settings.autoDetect);
+    set('blockAds', 'checked', !!settings.blockAds);
     q('dir-field').hidden = settings.engine !== 'native';
     loadWarn();
   };
@@ -104,6 +110,7 @@ export async function mountSettings(root, { onChange } = {}) {
       speedLimit: Math.max(0, Math.round((parseFloat(String(q('speedLimit').value).replace(',', '.')) || 0) * 10) / 10),
       langs: q('langs').value,
       autoDetect: q('auto').checked,
+      blockAds: q('blockAds').checked,
       ...partial,
     };
     chrome.storage.local.set({ settings });
@@ -149,7 +156,7 @@ export async function mountSettings(root, { onChange } = {}) {
   fill();
   renderNative();
   for (const r of radios) r.addEventListener('change', () => save());
-  for (const k of ['dir', 'container', 'maxJobs', 'fragments', 'speedLimit', 'langs', 'auto']) q(k).addEventListener('change', () => save());
+  for (const k of ['dir', 'container', 'maxJobs', 'fragments', 'speedLimit', 'langs', 'auto', 'blockAds']) q(k).addEventListener('change', () => save());
   q('install').addEventListener('click', install);
   q('verify').addEventListener('click', () => send({ type: 'hostCheck' }));
   chrome.storage.onChanged.addListener((changes, area) => {
