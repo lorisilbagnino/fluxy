@@ -20,6 +20,7 @@ Only the manifest differs between targets.
 """
 import json
 import os
+import re
 import shutil
 import sys
 import zipfile
@@ -98,10 +99,23 @@ def pack(folder: Path, dest: Path):
                 zf.write(f, f.relative_to(folder).as_posix())   # manifest.json at the archive root
 
 
+def missing_strings(keys) -> list:
+    """UI string keys used by the extension but absent from tools/messages.py (they would show up as raw keys)."""
+    used = set()
+    for f in list(SRC.glob("*.js")) + list(SRC.glob("engine/*.js")) + list(SRC.glob("*.html")):
+        s = f.read_text(encoding="utf-8")
+        used |= set(re.findall(r"\b(?:t|tx)\(\s*'([A-Za-z_]\w*)'", s))
+        used |= set(re.findall(r'data-i18n(?:-title|-aria)?="([A-Za-z_]\w*)"', s))
+    return sorted(used - set(keys))
+
+
 def main():
     version = json.loads((SRC / "manifest.json").read_text(encoding="utf-8"))["version"]
     sys.path.insert(0, str(ROOT / "tools"))
     import messages   # noqa: E402  (tools/messages.py: the UI strings)
+    missing = missing_strings(messages.M)
+    if missing:
+        sys.exit("UI strings missing from tools/messages.py: " + ", ".join(missing))
     messages.write(SRC)
     sync_native()
     shutil.rmtree(DIST, ignore_errors=True)   # only the current version's packages

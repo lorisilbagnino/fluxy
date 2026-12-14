@@ -32,6 +32,56 @@
   "installLocalApp": {
     "message": "Installa app locale"
   },
+  "reinstall": {
+    "message": "reinstalla"
+  },
+  "updateLocalApp": {
+    "message": "Aggiorna app locale"
+  },
+  "updatingLocalApp": {
+    "message": "Aggiornamento dell'app locale…"
+  },
+  "appOutdated": {
+    "message": "App locale vecchia (v$p1$): aggiornala alla v$p2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "appUpdated": {
+    "message": "App locale aggiornata alla v$p1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "appUpdatedBusy": {
+    "message": "App locale aggiornata alla v$p1$: la nuova versione parte appena finiscono download e trasmissioni in corso.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "appFromRepo": {
+    "message": "L'app locale gira dal repository ($p1$): aggiornala con git pull.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "errHostOutdated": {
+    "message": "L'app locale è più vecchia dell'estensione: aggiornala da ⚙ → App locale → Aggiorna app locale."
+  },
+  "errNoNative": {
+    "message": "Questa copia dell'estensione non contiene l'app locale (cartella native/): lancia ./build.py e carica dist/chromium, oppure usa un pacchetto della release."
+  },
   "outputDir": {
     "message": "Cartella di destinazione (app locale)"
   },
@@ -80,6 +130,12 @@
   },
   "autoDetectHelp": {
     "message": "Se disattivo, l'estensione non osserva la rete finché non premi “Rileva” su una scheda."
+  },
+  "blockAds": {
+    "message": "Blocca pubblicità e popup"
+  },
+  "blockAdsHelp": {
+    "message": "Impedisce ai siti di aprire schede pubblicitarie al primo clic (popunder) e blocca gli script pubblicitari noti."
   },
   "prefLangs": {
     "message": "Lingue preferite (preselezionate)"

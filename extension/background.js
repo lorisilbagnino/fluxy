@@ -1106,15 +1106,21 @@ const b64 = (text) => {
   return btoa(bin).replace(/.{76}/g, '$&\n');
 };
 
+/** A file packaged with the extension. native/ is copied in by build.py: a bare git checkout of extension/ lacks it. */
+async function bundledFile(path) {
+  let r;
+  try { r = await fetch(chrome.runtime.getURL(path)); } catch { r = null; }
+  if (!r?.ok) throw new Error(path.startsWith('native/') ? tx('errNoNative') : tx('errMissingFile', path));
+  return r.text();
+}
+
 /**
  * "Update local app": the app rewrites itself with the copy bundled in the extension and is restarted, unless it is
  * busy (then the new version starts once it is idle). Apps older than 0.13.1 can't do it: { fallback } = use the
  * installer script.
  */
 async function updateHost() {
-  const r0 = await fetch(chrome.runtime.getURL('native/fluxy_host.py'));
-  if (!r0.ok) throw new Error(tx('errMissingFile', 'native/fluxy_host.py'));
-  const code = await r0.text();
+  const code = await bundledFile('native/fluxy_host.py');
   let r;
   try {
     r = await hostRequest({ type: 'selfUpdate', code }, 20_000);
@@ -1131,12 +1137,7 @@ async function updateHost() {
 async function downloadInstaller() {
   const { os } = await chrome.runtime.getPlatformInfo();
   if (os === 'win') throw new Error(tx('errWindowsInstaller'));
-  const get = async (p) => {
-    const r = await fetch(chrome.runtime.getURL(p));
-    if (!r.ok) throw new Error(tx('errMissingFile', p));
-    return r.text();
-  };
-  const [py, sh] = await Promise.all([get('native/fluxy_host.py'), get('native/install.sh')]);
+  const [py, sh] = await Promise.all([bundledFile('native/fluxy_host.py'), bundledFile('native/install.sh')]);
   const ids = IS_FIREFOX ? `FLUX_GECKO_ID=${chrome.runtime.id}` : `FLUX_EXT_ID=${chrome.runtime.id}`;
   const script = [
     '#!/usr/bin/env bash',
