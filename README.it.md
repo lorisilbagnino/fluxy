@@ -95,6 +95,16 @@ con *Rileva*.
 - **Automatico** (⚙): osserva tutte le schede; comodo, ma sveglia il service worker a ogni richiesta.
 - **YouTube** (versione GitHub): niente playlist standard; il popup propone *Analizza con yt-dlp* tramite l'app locale.
 
+## Pubblicità e popup
+
+⚙ → *Blocca pubblicità e popup* (attivo di default): molti siti di streaming caricano un tag pubblicitario popunder
+(stile Monetag/PropellerAds: `s.dataset.zone = '…'; s.src = 'https://…/tag.min.js'`) che apre una scheda
+pubblicitaria al primo clic sulla pagina. `extension/noads.js` gira in tutte le cornici a `document_start`, nel contesto
+della pagina, e ferma prima del caricamento gli script che arrivano da un dominio pubblicitario noto, oppure che hanno
+`data-zone` e arrivano da un altro sito: senza il tag non si apre nulla. Una regola di rete blocca anche i domini noti
+(`AD_DOMAINS` in `background.js`, `AD_HOSTS` in `noads.js`). Non è un blocco pubblicità generale: banner e resto della
+pagina restano come sono.
+
 ## Uso
 
 - **Video**: preselezionata la qualità più alta. **Audio / Sottotitoli**: preselezionate le lingue preferite

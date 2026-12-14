@@ -179,10 +179,10 @@ Line about the GitHub version (in place of `{GH_EN}`):
 
 | Permesso | Giustificazione (da incollare) |
 |---|---|
-| `scripting` | When the user opens the popup, reads the active tab (and its frames) to list the videos that can be saved without playing them: `<video>` sources, links to video files, og:video / JSON-LD metadata, playlist URLs in player configurations, embedded players. Read-only: nothing is modified on the page. |
+| `scripting` | When the user opens the popup, reads the active tab (and its frames) to list the videos that can be saved without playing them: `<video>` sources, links to video files, og:video / JSON-LD metadata, playlist URLs in player configurations, embedded players. Read-only: nothing is modified on the page. With the setting *Block ads and popups* (on by default, can be turned off) it also registers `noads.js`, which stops popunder ad tags (scripts with an ad-network `data-zone` loaded from another site) before they load, so pages don't open ad tabs on the first click. Nothing else on the page is changed. |
 | `webRequest` | Detects the HLS/DASH playlists (.m3u8/.mpd) requested by the page's player, and the request headers (Referer, Origin, Cookie) the server expects. By default only on the tab where the user pressed "Detect". |
 | `host_permissions: <all_urls>` | Video streams are served from arbitrary CDN hosts that cannot be known in advance; the extension must fetch playlists and segments from them. |
-| `declarativeNetRequestWithHostAccess` | Adds the page's Referer/Origin/Cookie headers to the extension's own requests for the stream, which CDNs require. Session rules limited to the stream's hosts and removed when the download ends. |
+| `declarativeNetRequestWithHostAccess` | Adds the page's Referer/Origin/Cookie headers to the extension's own requests for the stream, which CDNs require. Session rules limited to the stream's hosts and removed when the download ends. With *Block ads and popups* on, one dynamic block rule for known popunder ad hosts. |
 | `downloads` | Saves the finished video file (and subtitle files) to the user's download folder. |
 | `offscreen` | Runs the download and merge in an offscreen document, because the service worker may be stopped during long downloads. |
 | `unlimitedStorage` | Stages the downloaded segments in the extension's private storage (OPFS) before merging; a film can take several GB. |

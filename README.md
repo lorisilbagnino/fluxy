@@ -165,6 +165,15 @@ videos*. A player that builds its video URL only when you press play is still fo
 If you register the app from the repository with `./host/install.sh` and then move the folder, run the script again
 (the host manifest holds the absolute path). To remove: `./host/install.sh --uninstall`.
 
+## Ads and popups
+
+⚙ → *Block ads and popups* (on by default): many streaming sites load a popunder ad tag (Monetag/PropellerAds style:
+`s.dataset.zone = '…'; s.src = 'https://…/tag.min.js'`) that opens an ad tab on the first click anywhere on the page.
+`extension/noads.js` runs in every frame at `document_start`, in the page's world, and stops scripts that come from a
+known ad host, or that carry `data-zone` and come from another site, before they load: without the tag nothing opens.
+A network rule also blocks the known ad hosts (`AD_DOMAINS` in `background.js`, `AD_HOSTS` in `noads.js`). It is not
+a general ad blocker: banners and the rest of the page are left alone.
+
 ## Usage
 
 - **Video**: the highest quality is preselected. "audio included" = that variant already carries audio.

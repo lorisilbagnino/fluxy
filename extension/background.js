@@ -141,6 +141,7 @@ const ready = (async () => {
   // Firefox: a new event page means the previous one (and its downloads) is gone.
   if (IS_FIREFOX) failRunningJobs(tx('errSuspended'), 'browser');
   refreshListening();
+  syncAdBlock({ ...DEFAULT_SETTINGS, ...settings }.blockAds);
 })();
 
 chrome.storage.onChanged.addListener((changes, area) => {
@@ -153,8 +154,42 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.settings) {
     autoDetect = { ...DEFAULT_SETTINGS, ...changes.settings.newValue }.autoDetect;
     refreshListening();
+    const blockAds = (v) => ({ ...DEFAULT_SETTINGS, ...v }.blockAds);
+    if (blockAds(changes.settings.newValue) !== blockAds(changes.settings.oldValue)) {
+      syncAdBlock(blockAds(changes.settings.newValue));
+    }
   }
 });
+
+// ------------------------------------------------------------ ad block ---
+// "Block ads and popups": noads.js in every frame (stops popunder ad tags before they load) and a
+// network rule for the known ad hosts. Both outlive the worker; syncing them is idempotent.
+const ADS_ID = 'fluxy-noads';
+const ADS_RULE_ID = 1;                  // dynamic rules: separate from the session header rules
+const AD_DOMAINS = ['spbgc.com'];       // keep in step with AD_HOSTS in noads.js
+let adsLock = Promise.resolve();
+
+function syncAdBlock(on) {
+  adsLock = adsLock.then(async () => {
+    const registered = (await chrome.scripting.getRegisteredContentScripts({ ids: [ADS_ID] })).length > 0;
+    if (on && !registered) {
+      await chrome.scripting.registerContentScripts([{
+        id: ADS_ID, js: ['noads.js'], matches: ['<all_urls>'], allFrames: true,
+        runAt: 'document_start', world: 'MAIN', persistAcrossSessions: true,
+      }]);
+    } else if (!on && registered) {
+      await chrome.scripting.unregisterContentScripts({ ids: [ADS_ID] });
+    }
+    await chrome.declarativeNetRequest.updateDynamicRules({
+      removeRuleIds: [ADS_RULE_ID],
+      addRules: on ? [{
+        id: ADS_RULE_ID, priority: 1, action: { type: 'block' },
+        condition: { requestDomains: AD_DOMAINS },
+      }] : [],
+    });
+  }).catch((e) => console.warn('[flux] ad block sync failed', e));
+  return adsLock;
+}
 
 /**
  * First start in this browser session (storage.session is empty): downloads that were still running, saving
